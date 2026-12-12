@@ -148,12 +148,15 @@ export function Home() {
               Bridging the digital readiness gap with interactive AI education, localized curated tools, and a transactional creator marketplace. Join <strong className="text-foreground font-semibold">400,000+</strong> learners scaling their workflows today.
             </motion.p>
             
-            <motion.div variants={item} className="flex flex-col sm:flex-row gap-4 items-center justify-center w-full sm:w-auto">
-              <Link to="/learn-ai" className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8 h-12 md:h-14 md:text-base md:px-10 font-semibold w-full sm:w-auto shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]")}>
-                Start Learning <ArrowRight className="ml-2 w-4 h-4"/>
+            <motion.div variants={item} className="flex flex-col sm:flex-row gap-3 items-center justify-center w-full sm:w-auto">
+              <Link to="/education-search" className={cn(buttonVariants({ size: "lg" }), "rounded-full px-8 h-12 md:h-14 md:text-base md:px-9 font-semibold w-full sm:w-auto shadow-xl shadow-primary/20 transition-all hover:scale-[1.02]")}>
+                <Search className="mr-2 w-4 h-4" /> Official Edu Search
               </Link>
-              <Link to="/ai-tools" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-full px-8 h-12 md:h-14 md:text-base md:px-10 font-semibold border-border bg-background/50 backdrop-blur-sm hover:bg-muted w-full sm:w-auto transition-all")}>
+              <Link to="/ai-tools" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "rounded-full px-8 h-12 md:h-14 md:text-base md:px-9 font-semibold border-border bg-background/50 backdrop-blur-sm hover:bg-muted w-full sm:w-auto transition-all")}>
                 <Layers className="mr-2 w-4 h-4" /> Explore AI Tools
+              </Link>
+              <Link to="/learn-ai" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "rounded-full px-6 h-12 md:h-14 md:text-base font-semibold w-full sm:w-auto")}>
+                Start Learning <ArrowRight className="ml-2 w-4 h-4"/>
               </Link>
             </motion.div>
           </motion.div>
@@ -192,7 +195,7 @@ export function Home() {
       <section className="max-w-6xl mx-auto w-full px-4 md:px-6">
         <div className="mb-12 md:w-2/3">
           <Badge variant="outline" className="mb-4">Platform Architecture</Badge>
-          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">Ten unified nodes. <br className="hidden md:block"/>One seamless ecosystem.</h2>
+          <h2 className="text-3xl md:text-5xl font-bold tracking-tight mb-4">Eleven unified nodes. <br className="hidden md:block"/>One seamless ecosystem.</h2>
           <p className="text-lg text-muted-foreground max-w-2xl">We've broken down the complex AI landscape into specialized, actionable environments designed for maximum utility and monetization.</p>
         </div>
 

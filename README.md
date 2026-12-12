@@ -44,6 +44,12 @@ It brings together **1,084+ curated AI tools across 67+ countries**, an **Offici
 - Browse digital prompt vaults, starter kits, and SME automation bundles.
 - Google Sign-In powered by **Firebase Authentication** and per-user saved purchases stored securely in **Cloud Firestore** (strictly authenticated access only).
 
+### 8. Public UX, Accessibility & Transparency
+- **Global Quick Search (`Ctrl+K` / `Cmd+K`)**: Instant zero-cost search across AI tools, industries, prompts, and 1-click Official Education Search from any page.
+- **Dark & Light Mode Toggle**: Persisted in `localStorage` with automatic system preference detection.
+- **Zero-Login Tool Bookmarks**: Bookmark favorite AI tools locally in the browser with a dedicated **Saved** filter pill—no account required.
+- **Public Legal & Accessibility Pages**: Dedicated `/privacy-policy` and `/terms-of-use` pages, WCAG skip-to-content navigation, and a floating Back-to-Top button.
+
 ---
 
 ## SEO, Security & Free-Tier Scaling Architecture

@@ -21,6 +21,8 @@ import { SpacedRepetition } from "./pages/SpacedRepetition";
 import { PRD } from "./pages/PRD";
 import { Chat } from "./pages/Chat";
 import { EducationSearch } from "./pages/EducationSearch";
+import { PrivacyPolicy } from "./pages/PrivacyPolicy";
+import { TermsOfUse } from "./pages/TermsOfUse";
 import { UserDashboard } from "./pages/UserDashboard";
 import { Login } from "./pages/Login";
 
@@ -58,6 +60,8 @@ export default function App() {
               <Route path="product-blueprint" element={<PRD />} />
               <Route path="ai-copilot" element={<Chat />} />
               <Route path="education-search" element={<EducationSearch />} />
+              <Route path="privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="terms-of-use" element={<TermsOfUse />} />
 
               {/* Backwards-compatible client redirects from legacy routes */}
               <Route path="industries" element={<Navigate to="/ai-industries" replace />} />
@@ -75,6 +79,8 @@ export default function App() {
               <Route path="about" element={<Navigate to="/product-blueprint" replace />} />
               <Route path="chat" element={<Navigate to="/ai-copilot" replace />} />
               <Route path="search" element={<Navigate to="/education-search" replace />} />
+              <Route path="privacy" element={<Navigate to="/privacy-policy" replace />} />
+              <Route path="terms" element={<Navigate to="/terms-of-use" replace />} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>

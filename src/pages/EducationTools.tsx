@@ -22,6 +22,7 @@ import {
   ChevronUp,
   RotateCcw,
   MapPin,
+  Bookmark,
 } from "lucide-react";
 import Papa from "papaparse";
 import { SEO, buildBreadcrumbSchema, getSiteOrigin } from "@/src/components/SEO";
@@ -62,7 +63,32 @@ export function EducationTools() {
   const [uploadedTools, setUploadedTools] = useState<Tool[]>([]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [importNotice, setImportNotice] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [savedToolIds, setSavedToolIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem("himexa_saved_tools_v1");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const toggleSaveTool = (toolId: string) => {
+    setSavedToolIds((prev) => {
+      const next = prev.includes(toolId)
+        ? prev.filter((id) => id !== toolId)
+        : [toolId, ...prev];
+      try {
+        window.localStorage.setItem("himexa_saved_tools_v1", JSON.stringify(next));
+      } catch {
+        // ignore storage quota issues
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const q = searchParams.get("q") || "";
@@ -137,10 +163,11 @@ export function EducationTools() {
         ? Boolean(tool.origin && COUNTRY_TO_REGION[tool.origin] === selectedRegion)
         : true;
       const matchesOrigin = selectedOrigin ? tool.origin === selectedOrigin : true;
+      const matchesSaved = showSavedOnly ? savedToolIds.includes(String(tool.id)) : true;
 
-      return matchesSearch && matchesCategory && matchesAgeGroup && matchesRegion && matchesOrigin;
+      return matchesSearch && matchesCategory && matchesAgeGroup && matchesRegion && matchesOrigin && matchesSaved;
     });
-  }, [allTools, search, selectedCategory, selectedAgeGroup, selectedRegion, selectedOrigin]);
+  }, [allTools, search, selectedCategory, selectedAgeGroup, selectedRegion, selectedOrigin, showSavedOnly, savedToolIds]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -206,7 +233,7 @@ export function EducationTools() {
   const visibleTools = filteredTools.slice(0, visibleCount);
   const hasMore = visibleCount < filteredTools.length;
   const hasActiveFilters = Boolean(
-    search.trim() || selectedCategory || selectedAgeGroup || selectedRegion || selectedOrigin
+    search.trim() || selectedCategory || selectedAgeGroup || selectedRegion || selectedOrigin || showSavedOnly
   );
   const displayedCategories = showAllCategories
     ? dynamicCategories
@@ -223,6 +250,7 @@ export function EducationTools() {
     setSelectedAgeGroup(null);
     setSelectedRegion(null);
     setSelectedOrigin(null);
+    setShowSavedOnly(false);
     setVisibleCount(PAGE_SIZE);
     if (
       searchParams.has("q") ||
@@ -546,26 +574,59 @@ export function EducationTools() {
         <span>
           Showing {visibleTools.length} of {filteredTools.length} tools
           {selectedOrigin ? ` in ${selectedOrigin}` : selectedRegion ? ` in ${selectedRegion}` : ""}
+          {showSavedOnly ? " (Saved Bookmarks)" : ""}
         </span>
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={handleResetFilters} className="h-8 text-xs">
-            <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Reset Filters
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant={showSavedOnly ? "default" : "outline"}
+            size="sm"
+            onClick={() => {
+              setShowSavedOnly((prev) => !prev);
+              setVisibleCount(PAGE_SIZE);
+            }}
+            className="h-8 text-xs rounded-full"
+          >
+            <Bookmark className={`w-3.5 h-3.5 mr-1.5 ${showSavedOnly ? "fill-current" : ""}`} />
+            Saved ({savedToolIds.length})
           </Button>
-        )}
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={handleResetFilters} className="h-8 text-xs">
+              <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Reset Filters
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
         {visibleTools.length > 0 ? (
-          visibleTools.map((tool) => (
+          visibleTools.map((tool) => {
+            const isSaved = savedToolIds.includes(String(tool.id));
+            return (
             <div key={tool.id}>
               <Card className="flex flex-col h-full overflow-hidden border-border/50 shadow-sm transition-all hover:shadow-md hover:border-primary/40 group">
                 <CardHeader className="bg-muted/10 border-b pb-4 pt-5">
                   <div className="space-y-2">
                     <div className="flex justify-between items-start gap-2">
                       <CardTitle className="text-xl leading-tight">{tool.name}</CardTitle>
-                      <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-full shrink-0">
-                        #{tool.id}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleSaveTool(String(tool.id))}
+                          aria-label={isSaved ? `Remove ${tool.name} from saved tools` : `Save ${tool.name}`}
+                          title={isSaved ? "Saved locally" : "Bookmark tool (no login needed)"}
+                          className={`p-1.5 rounded-full border transition-colors ${
+                            isSaved
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-background text-muted-foreground hover:text-primary hover:border-primary/40"
+                          }`}
+                        >
+                          <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-current" : ""}`} />
+                        </button>
+                        <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                          #{tool.id}
+                        </span>
+                      </div>
                     </div>
                     <div className="flex gap-2 flex-wrap mt-2">
                       <Badge variant="secondary" className="font-normal text-xs">
@@ -606,7 +667,8 @@ export function EducationTools() {
                 </CardFooter>
               </Card>
             </div>
-          ))
+            );
+          })
         ) : (
           <div className="col-span-1 md:col-span-2 lg:col-span-3 text-center py-20 text-muted-foreground">
             No tools found matching your criteria. Try adjusting your search or resetting filters.

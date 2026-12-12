@@ -94,6 +94,8 @@ app.get("/chat", redirectWithQuery("/ai-copilot"));
 app.get("/prd", redirectWithQuery("/product-blueprint"));
 app.get("/about", redirectWithQuery("/product-blueprint"));
 app.get("/search", redirectWithQuery("/education-search"));
+app.get("/privacy", redirectWithQuery("/privacy-policy"));
+app.get("/terms", redirectWithQuery("/terms-of-use"));
 
 const PORT = Number(process.env.PORT) || 3000;
 const SAFE_HOST_RE = /^[a-z0-9.-]+(?::\d{1,5})?$/i;
@@ -373,6 +375,8 @@ app.get("/sitemap.xml", async (req, res) => {
         { path: "/ai-community", changefreq: "weekly", priority: "0.75" },
         { path: "/ai-flashcards", changefreq: "weekly", priority: "0.75" },
         { path: "/product-blueprint", changefreq: "monthly", priority: "0.65" },
+        { path: "/privacy-policy", changefreq: "yearly", priority: "0.4" },
+        { path: "/terms-of-use", changefreq: "yearly", priority: "0.4" },
       ];
 
       const industryRoutes = INDUSTRIES.map((ind) => ({
@@ -1245,6 +1249,28 @@ function resolveRouteSeo(pathname: string, baseUrl: string): ServerRouteSeo {
       keywords:
         "official education search, Google education search, Google Scholar, ERIC U.S. Department of Education, arXiv research, peer-reviewed academic search, Himexa",
       canonicalPath: "/education-search",
+      type: "website",
+    };
+  }
+
+  if (cleanPath === "/privacy-policy") {
+    return {
+      title: "Privacy Policy | Himexa Open-Source AI Platform",
+      description:
+        "Learn how Himexa protects visitor privacy with zero ad tracking, optional Firebase Google Sign-In, local browser bookmarks, and official educational sources.",
+      keywords: "Himexa privacy policy, open source AI privacy, no tracking",
+      canonicalPath: "/privacy-policy",
+      type: "website",
+    };
+  }
+
+  if (cleanPath === "/terms-of-use") {
+    return {
+      title: "Terms of Use & Open-Source License | Himexa",
+      description:
+        "Public Terms of Use, educational disclaimer, official source attribution, and Apache 2.0 open-source license terms for Himexa.",
+      keywords: "Himexa terms of use, Apache 2.0 open source AI",
+      canonicalPath: "/terms-of-use",
       type: "website",
     };
   }
