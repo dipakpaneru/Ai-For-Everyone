@@ -17,7 +17,7 @@ interface Message {
 export function Chat() {
   const [searchParams] = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: 'Hello! I am your Himexa AI Copilot powered by Google Gemini with live web search. How can I help you today?' }
+    { role: 'assistant', content: 'Hello! I am your Himexa AI Copilot powered by Google Gemini. How can I help you today?' }
   ]);
   const [input, setInput] = useState(() => (searchParams.get('message') || '').trim().slice(0, 500));
   const [isLoading, setIsLoading] = useState(false);
@@ -198,7 +198,7 @@ export function Chat() {
           
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="bg-background text-xs font-medium flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-primary" /> Gemini Live Search
+              <Sparkles className="w-3.5 h-3.5 text-primary" /> Gemini AI
             </Badge>
             <Button variant="ghost" size="icon" onClick={clearChat} title="Clear Chat" aria-label="Clear chat history">
               <Trash2 className="w-4 h-4 text-muted-foreground" />

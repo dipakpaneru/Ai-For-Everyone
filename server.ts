@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import zlib from "zlib";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import OpenAI from "openai";
 import dotenv from "dotenv";
 import { INDUSTRIES, PROMPTS } from "./src/data/curatedData";
@@ -751,7 +751,7 @@ Current context (if applicable):
 - Focus Area: ${safeUseCase}
 
 You are a versatile AI consultant. Even if the user asks a question about an industry outside their current context, or any general industry, you should be perfectly capable and willing to answer it in detail.
-Provide clear, actionable, and practical advice. If they ask about prompts, provide high-quality example prompts they can use. Keep the tone encouraging and professional. Avoid overly dense text; use markdown formatting like headings, lists, and bold text for readability.`;
+Provide clear, actionable, and practical advice. If they ask about prompts, provide high-quality example prompts they can use. Keep the tone encouraging and professional. Keep responses concise, well-structured, and scannable (typically 150-400 words unless the user asks for an in-depth breakdown), using markdown headings, lists, and bold text for readability.`;
 
     let accumulatedText = "";
     let latestChunks: unknown[] | undefined;
@@ -812,16 +812,40 @@ Provide clear, actionable, and practical advice. If they ask about prompts, prov
         });
       }
 
-      const responseStream = await ai.models.generateContentStream({
-        model: "gemini-2.5-flash",
-        contents: geminiContents,
-        config: {
-          systemInstruction: systemPrompt,
-          tools: [{ googleSearch: {} }],
-          temperature: 0.7,
-          maxOutputTokens: 1024,
-        },
-      });
+      let responseStream;
+      try {
+        responseStream = await ai.models.generateContentStream({
+          model: "gemini-4-hydrogen",
+          contents: geminiContents,
+          config: {
+            systemInstruction: systemPrompt,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
+        });
+      } catch (primaryErr: any) {
+        const primaryStatus = primaryErr?.status;
+        const primaryMsg = String(primaryErr?.message || primaryErr || "");
+        const isTransientQuotaOrDemand =
+          primaryStatus === 429 ||
+          primaryStatus === 503 ||
+          primaryMsg.includes("429") ||
+          primaryMsg.includes("503") ||
+          primaryMsg.includes("RESOURCE_EXHAUSTED") ||
+          primaryMsg.includes("UNAVAILABLE");
+
+        if (!isTransientQuotaOrDemand) {
+          throw primaryErr;
+        }
+
+        // Automatic lightweight free-tier fallback if primary model is momentarily busy
+        responseStream = await ai.models.generateContentStream({
+          model: "gemini-3.5-flash-lite",
+          contents: geminiContents,
+          config: {
+            systemInstruction: systemPrompt,
+          },
+        });
+      }
 
       startSseStream(res);
 
@@ -908,7 +932,8 @@ Provide clear, actionable, and practical advice. If they ask about prompts, prov
     }
 
     if (!res.headersSent) {
-      res.status(500).json({ error: errorMessage });
+      const statusCode = isRateLimit ? 429 : isUnavailable ? 503 : 500;
+      res.status(statusCode).json({ error: errorMessage });
     } else {
       res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
       res.end();
