@@ -93,7 +93,7 @@ export function Media() {
   const origin = getSiteOrigin();
 
   const loadOfficialRss = useCallback(async (forceRefresh = false) => {
-    const cacheKey = "himexa_official_rss_cache_v1";
+    const cacheKey = "himexa_official_rss_cache_v2";
     if (!forceRefresh) {
       try {
         const cachedRaw = window.sessionStorage.getItem(cacheKey);
@@ -719,7 +719,7 @@ export function Media() {
                 const safeHref = getSafeExternalUrl(item.link);
                 return (
                   <Card
-                    key={item.id}
+                    key={`${item.id}-${item.slug}`}
                     className="h-full flex flex-col justify-between hover:shadow-md hover:border-primary/40 transition-all"
                   >
                     <CardHeader className="space-y-2.5 pb-3">

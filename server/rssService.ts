@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NEWS_ARTICLES } from "../src/data/newsData";
 
 export interface OfficialRssSource {
@@ -260,8 +261,9 @@ function parseFeedXml(xml: string, source: OfficialRssSource): RssNewsItem[] {
       stripHtmlToPlainText(rawDesc, 320) ||
       `Official announcement and technical update from ${source.name}.`;
 
+    const linkHash = crypto.createHash("sha256").update(link).digest("hex").slice(0, 16);
     items.push({
-      id: `${source.id}-${Buffer.from(link).toString("base64url").slice(0, 18)}`,
+      id: `${source.id}-${linkHash}`,
       slug: buildOfficialStorySlug(source.id, title),
       title,
       link,
@@ -300,8 +302,9 @@ function parseFeedXml(xml: string, source: OfficialRssSource): RssNewsItem[] {
       stripHtmlToPlainText(rawSummary, 320) ||
       `Official publication from ${source.name}.`;
 
+    const linkHash = crypto.createHash("sha256").update(link).digest("hex").slice(0, 16);
     items.push({
-      id: `${source.id}-${Buffer.from(link).toString("base64url").slice(0, 18)}`,
+      id: `${source.id}-${linkHash}`,
       slug: buildOfficialStorySlug(source.id, title),
       title,
       link,
