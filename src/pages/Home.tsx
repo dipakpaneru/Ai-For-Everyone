@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles, BookOpen, Layers, Zap, Users, Globe, Code, ShieldCheck, ChevronRight, MessageSquare, Library, LayoutDashboard, Briefcase, FileType, HelpCircle } from "lucide-react";
+import { ArrowRight, Sparkles, BookOpen, Layers, Zap, Users, Globe, Code, ShieldCheck, ChevronRight, MessageSquare, Library, LayoutDashboard, Briefcase, FileType, HelpCircle, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, Variants } from "framer-motion";
 import { buttonVariants } from "@/components/ui/button";
@@ -60,6 +60,7 @@ export function Home() {
   const latestNews = NEWS_ARTICLES.slice(0, 3);
 
   const modules = [
+    { title: "Edu Search", path: "/education-search", desc: "Google & official academic search (ERIC .gov, arXiv, DOI, textbooks).", icon: <Search className="w-5 h-5 text-sky-500" />, bg: "bg-sky-500/10", color: "text-sky-500" },
     { title: "Learn AI", path: "/learn-ai", desc: "Structured, real-world bilingual AI cohort bootcamps.", icon: <BookOpen className="w-5 h-5 text-blue-500" />, bg: "bg-blue-500/10", color: "text-blue-500" },
     { title: "AI Tools", path: "/ai-tools", desc: `Directory of ${toolCount}+ AI tools covering all workflows.`, icon: <Layers className="w-5 h-5 text-indigo-500" />, bg: "bg-indigo-500/10", color: "text-indigo-500" },
     { title: "Marketplace", path: "/ai-marketplace", desc: "Buy & sell premium prompts, agents, and templates.", icon: <Zap className="w-5 h-5 text-yellow-500" />, bg: "bg-yellow-500/10", color: "text-yellow-500" },

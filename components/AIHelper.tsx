@@ -290,7 +290,7 @@ export function AIHelper({ industry, useCase, initialMessage }: { industry?: str
                     {msg.chunks && msg.chunks.length > 0 && (
                       <div className="mt-4 pt-4 border-t border-primary/10">
                         <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
-                           <Globe className="w-3 h-3" /> Search Real-time Sources
+                           <Globe className="w-3 h-3" /> Verified Official Education &amp; Google Sources
                         </p>
                         <div className="flex flex-wrap gap-2">
                            {msg.chunks.map((chunk, idx) => {
@@ -298,7 +298,7 @@ export function AIHelper({ industry, useCase, initialMessage }: { industry?: str
                              if (!safeUrl) return null;
                              const hostname = getSafeHostname(safeUrl);
                              return (
-                             <a key={idx} href={safeUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 bg-background border px-2 py-1.5 rounded-md text-xs hover:bg-muted transition-colors max-w-[200px]" title={chunk.web.title}>
+                             <a key={idx} href={safeUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 bg-background border px-2.5 py-1.5 rounded-md text-xs hover:bg-muted transition-colors max-w-[240px]" title={chunk.web?.title}>
                                <div className="w-4 h-4 shrink-0 rounded bg-muted flex items-center justify-center">
                                  {hostname ? (
                                    <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=32`} className="w-3 h-3" alt="" />
@@ -306,7 +306,12 @@ export function AIHelper({ industry, useCase, initialMessage }: { industry?: str
                                    <Globe className="w-3 h-3 text-muted-foreground" />
                                  )}
                                </div>
-                               <span className="truncate">{chunk.web.title || hostname || safeUrl}</span>
+                               <div className="min-w-0">
+                                 <div className="truncate font-medium">{chunk.web?.title || hostname || safeUrl}</div>
+                                 {(chunk.web?.badge || chunk.web?.source) && (
+                                   <div className="truncate text-[10px] text-muted-foreground">{chunk.web?.badge || chunk.web?.source}</div>
+                                 )}
+                               </div>
                              </a>
                              );
                            })}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Send, Bot, User, Loader2, Copy, CheckCircle2, Trash2, Sparkles } from 'lucide-react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { Send, Bot, User, Loader2, Copy, CheckCircle2, Trash2, Sparkles, Globe, ShieldCheck, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -9,15 +9,47 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { SEO, buildBreadcrumbSchema, getSiteOrigin } from '../components/SEO';
 
+interface GroundingChunk {
+  web?: {
+    uri?: string;
+    title?: string;
+    source?: string;
+    badge?: string;
+    year?: string;
+  };
+}
+
 interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
+  chunks?: GroundingChunk[];
+}
+
+function getSafeExternalUrl(raw?: string): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function getSafeHostname(uri: string): string | null {
+  try {
+    return new URL(uri).hostname;
+  } catch {
+    return null;
+  }
 }
 
 export function Chat() {
   const [searchParams] = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: 'Hello! I am your Himexa AI Copilot powered by Google Gemini. How can I help you today?' }
+    { role: 'assistant', content: 'Hello! I am your Himexa Education AI Copilot backed by Google & official academic sources (ERIC .gov, Cornell arXiv, Crossref DOI, DOAJ, Open Library & Wikimedia). Search or ask about any topic to learn from verified official sources!' }
   ]);
   const [input, setInput] = useState(() => (searchParams.get('message') || '').trim().slice(0, 500));
   const [isLoading, setIsLoading] = useState(false);
@@ -118,13 +150,14 @@ export function Chat() {
               if (data?.error) {
                 throw new Error(data.error);
               }
-              if (data?.text) {
+              if (data?.text || data?.chunks) {
                 setMessages(prev => {
                   const newMessages = [...prev];
                   const lastIndex = newMessages.length - 1;
                   newMessages[lastIndex] = {
                     ...newMessages[lastIndex],
-                    content: newMessages[lastIndex].content + data.text
+                    content: newMessages[lastIndex].content + (data.text || ''),
+                    chunks: Array.isArray(data.chunks) ? data.chunks : newMessages[lastIndex].chunks,
                   };
                   return newMessages;
                 });
@@ -197,8 +230,13 @@ export function Chat() {
           </div>
           
           <div className="flex items-center gap-2">
+            <Link to="/education-search">
+              <Badge variant="secondary" className="text-xs font-medium flex items-center gap-1.5 hover:bg-primary/15 transition-colors cursor-pointer">
+                <Search className="w-3.5 h-3.5 text-primary" /> Edu Search
+              </Badge>
+            </Link>
             <Badge variant="outline" className="bg-background text-xs font-medium flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-primary" /> Gemini AI
+              <Sparkles className="w-3.5 h-3.5 text-primary" /> Official Edu &amp; Google Search
             </Badge>
             <Button variant="ghost" size="icon" onClick={clearChat} title="Clear Chat" aria-label="Clear chat history">
               <Trash2 className="w-4 h-4 text-muted-foreground" />
@@ -246,6 +284,53 @@ export function Chat() {
                       <Markdown remarkPlugins={[remarkGfm]}>
                         {message.content}
                       </Markdown>
+                      {message.chunks && message.chunks.length > 0 && (
+                        <div className="mt-4 pt-3 border-t border-border/60 not-prose">
+                          <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1.5">
+                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                            Verified Official Education &amp; Google Sources
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {message.chunks.map((chunk, idx) => {
+                              const safeUrl = getSafeExternalUrl(chunk.web?.uri);
+                              if (!safeUrl) return null;
+                              const hostname = getSafeHostname(safeUrl);
+                              return (
+                                <a
+                                  key={idx}
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex items-center gap-2 bg-background border px-2.5 py-1.5 rounded-lg text-xs hover:border-primary/40 hover:bg-muted/60 transition-colors max-w-[260px]"
+                                  title={chunk.web?.title || safeUrl}
+                                >
+                                  <div className="w-4 h-4 shrink-0 rounded bg-muted flex items-center justify-center">
+                                    {hostname ? (
+                                      <img
+                                        src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=32`}
+                                        className="w-3 h-3"
+                                        alt=""
+                                      />
+                                    ) : (
+                                      <Globe className="w-3 h-3 text-muted-foreground" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="truncate font-medium text-foreground">
+                                      {chunk.web?.title || hostname || safeUrl}
+                                    </div>
+                                    {(chunk.web?.badge || chunk.web?.source) && (
+                                      <div className="truncate text-[10px] text-muted-foreground">
+                                        {chunk.web?.badge || chunk.web?.source}
+                                      </div>
+                                    )}
+                                  </div>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                   

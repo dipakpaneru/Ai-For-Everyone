@@ -16,6 +16,12 @@ import {
   buildOfficialOutboundRssXml,
   startOfficialRssAutoUpdater,
 } from "./server/rssService";
+import {
+  searchOfficialEducationSources,
+  sanitizeEducationQuery,
+  buildGoogleOfficialEducationLinks,
+  type OfficialEducationSourceId,
+} from "./server/educationSearchService";
 
 dotenv.config();
 
@@ -87,6 +93,7 @@ app.get("/srs", redirectWithQuery("/ai-flashcards"));
 app.get("/chat", redirectWithQuery("/ai-copilot"));
 app.get("/prd", redirectWithQuery("/product-blueprint"));
 app.get("/about", redirectWithQuery("/product-blueprint"));
+app.get("/search", redirectWithQuery("/education-search"));
 
 const PORT = Number(process.env.PORT) || 3000;
 const SAFE_HOST_RE = /^[a-z0-9.-]+(?::\d{1,5})?$/i;
@@ -298,6 +305,48 @@ app.get("/api/news/rss/:slug", async (req, res) => {
   }
 });
 
+// Official Education Search API (ERIC U.S. Dept. of Ed, Cornell arXiv, Crossref DOI, DOAJ, Open Library, Wikipedia + Google Official .edu/.gov links)
+const ALLOWED_EDU_SOURCES = new Set<string>([
+  "all",
+  "eric",
+  "arxiv",
+  "crossref",
+  "doaj",
+  "openlibrary",
+  "wikipedia",
+]);
+
+app.get("/api/education-search", async (req, res) => {
+  try {
+    const query = sanitizeEducationQuery(req.query.q);
+    const rawSource = typeof req.query.source === "string" ? req.query.source.toLowerCase() : "all";
+    const sourceFilter = (
+      ALLOWED_EDU_SOURCES.has(rawSource) ? rawSource : "all"
+    ) as OfficialEducationSourceId | "all";
+
+    if (!query) {
+      res.status(400).json({ error: "Please enter an educational topic to search." });
+      return;
+    }
+
+    const payload = await searchOfficialEducationSources(query, {
+      sourceFilter,
+      maxResults: 18,
+    });
+
+    sendCompressed(
+      req,
+      res,
+      JSON.stringify(payload),
+      "application/json; charset=utf-8",
+      "public, max-age=300, s-maxage=900, stale-while-revalidate=3600"
+    );
+  } catch (error) {
+    console.error("Error running official education search:", error);
+    res.status(500).json({ error: "Unable to query official educational sources right now." });
+  }
+});
+
 // Technical SEO: Dynamic XML sitemap covering all canonical SEO slugs, 10 industries, editorial & live RSS news
 app.get("/sitemap.xml", async (req, res) => {
   const baseUrl = getBaseUrl(req);
@@ -313,6 +362,7 @@ app.get("/sitemap.xml", async (req, res) => {
 
       const staticRoutes = [
         { path: "/", changefreq: "daily", priority: "1.0" },
+        { path: "/education-search", changefreq: "daily", priority: "0.95" },
         { path: "/ai-tools", changefreq: "daily", priority: "0.95" },
         { path: "/ai-news", changefreq: "hourly", priority: "0.92" },
         { path: "/ai-industries", changefreq: "weekly", priority: "0.9" },
@@ -566,6 +616,8 @@ const ipRequestTimestamps = new Map<string, number[]>();
 let globalMinuteTimestamps: number[] = [];
 let globalDailyTimestamps: number[] = [];
 const aiResponseCache = new Map<string, { text: string; chunks?: unknown[]; expiresAt: number }>();
+// Skip retrying native Gemini googleSearch grounding for 30 min if free-tier grounding quota returns 429
+let googleSearchQuotaBlockedUntil = 0;
 
 function checkAiRateLimits(ip: string): { limited: boolean; reason?: string } {
   const now = Date.now();
@@ -745,16 +797,65 @@ app.post("/api/ask", async (req, res) => {
       return;
     }
 
-    const systemPrompt = `You are a helpful AI assistant for Himexa. You provide clear, actionable and precise answers using your knowledge.
+    const latestUserText =
+      (validMessages.length > 0
+        ? [...validMessages].reverse().find((m) => m.role === "user")?.content
+        : fallbackText) || fallbackText;
+
+    // Fetch live verified official educational sources for the user's query (cached 15m in memory)
+    const officialSearch = latestUserText
+      ? await searchOfficialEducationSources(latestUserText, { maxResults: 8 }).catch(() => null)
+      : null;
+
+    const officialResults = officialSearch?.results || [];
+    const googleEduLinks = buildGoogleOfficialEducationLinks(latestUserText);
+
+    const officialContextBlock =
+      officialResults.length > 0
+        ? `\n\nVerified Official Educational & Academic Data Sources retrieved for this query:\n${officialResults
+            .slice(0, 6)
+            .map(
+              (r, i) =>
+                `[${i + 1}] ${r.title} (${r.sourceName}${r.publishedYear ? `, ${r.publishedYear}` : ""}) — ${r.snippet} [URL: ${r.url}]`
+            )
+            .join("\n")}`
+        : "";
+
+    const officialChunks: Array<{
+      web: { uri: string; title: string; source?: string; badge?: string; year?: string };
+    }> = [
+      ...officialResults.slice(0, 6).map((r) => ({
+        web: {
+          uri: r.url,
+          title: r.title,
+          source: r.sourceName,
+          badge: r.authorityBadge,
+          year: r.publishedYear,
+        },
+      })),
+      ...googleEduLinks.slice(0, 2).map((link) => ({
+        web: {
+          uri: link.url,
+          title: `${link.label}: ${latestUserText.slice(0, 48)}`,
+          source: link.label,
+          badge: link.badge,
+        },
+      })),
+    ];
+
+    const systemPrompt = `You are Himexa's Official Education Search & Learning AI Copilot.
 Current context (if applicable):
 - Industry: ${safeIndustry}
 - Focus Area: ${safeUseCase}
 
-You are a versatile AI consultant. Even if the user asks a question about an industry outside their current context, or any general industry, you should be perfectly capable and willing to answer it in detail.
-Provide clear, actionable, and practical advice. If they ask about prompts, provide high-quality example prompts they can use. Keep the tone encouraging and professional. Keep responses concise, well-structured, and scannable (typically 150-400 words unless the user asks for an in-depth breakdown), using markdown headings, lists, and bold text for readability.`;
+Core Rules:
+1. Education-First Perspective: Whatever topic the user searches or asks about, always frame your explanation for learning and education — explain core principles clearly, highlight curriculum/study takeaways, and show how students, educators, or lifelong learners can apply it.
+2. Official Data Sources Only: Ground your answer in authoritative, official educational and academic sources (government education databases like U.S. Dept. of Education ERIC, universities like MIT/Cornell arXiv, peer-reviewed DOI journals via Crossref/DOAJ, open textbooks, UNESCO, and Wikimedia). Cite the retrieved official sources naturally by name (e.g., "According to ERIC (U.S. Dept. of Education)..." or "Cornell arXiv research shows..."). Never invent fake URLs or unofficial claims.
+3. Formatting: Keep responses clear, well-structured, and scannable (typically 180-400 words unless the user asks for an in-depth lesson), using markdown headings, bullet points, and bold key terms.${officialContextBlock}`;
 
     let accumulatedText = "";
-    let latestChunks: unknown[] | undefined;
+    let latestChunks: unknown[] | undefined =
+      officialChunks.length > 0 ? officialChunks : undefined;
 
     if (provider === "openai" && process.env.OPENAI_API_KEY) {
       const openai = getOpenAIClient();
@@ -782,8 +883,12 @@ Provide clear, actionable, and practical advice. If they ask about prompts, prov
           res.write(`data: ${JSON.stringify({ text: content })}\n\n`);
         }
       }
+
+      if (officialChunks.length > 0) {
+        res.write(`data: ${JSON.stringify({ chunks: officialChunks })}\n\n`);
+      }
     } else {
-      // Default to server-side Gemini (bounded maxOutputTokens for free-tier efficiency)
+      // Default to server-side Gemini with hybrid Google Search Grounding + Official Education Sources
       const ai = getGeminiClient();
 
       const geminiContents: Array<{ role: string; parts: Array<{ text: string }> }> = [];
@@ -813,41 +918,68 @@ Provide clear, actionable, and practical advice. If they ask about prompts, prov
       }
 
       let responseStream;
-      try {
-        responseStream = await ai.models.generateContentStream({
-          model: "gemini-4-hydrogen",
-          contents: geminiContents,
-          config: {
-            systemInstruction: systemPrompt,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        });
-      } catch (primaryErr: any) {
-        const primaryStatus = primaryErr?.status;
-        const primaryMsg = String(primaryErr?.message || primaryErr || "");
-        const isTransientQuotaOrDemand =
-          primaryStatus === 429 ||
-          primaryStatus === 503 ||
-          primaryMsg.includes("429") ||
-          primaryMsg.includes("503") ||
-          primaryMsg.includes("RESOURCE_EXHAUSTED") ||
-          primaryMsg.includes("UNAVAILABLE");
+      const canTryGoogleGrounding = Date.now() > googleSearchQuotaBlockedUntil;
 
-        if (!isTransientQuotaOrDemand) {
-          throw primaryErr;
+      if (canTryGoogleGrounding) {
+        try {
+          responseStream = await ai.models.generateContentStream({
+            model: "gemini-4-hydrogen",
+            contents: geminiContents,
+            config: {
+              systemInstruction: systemPrompt,
+              tools: [{ googleSearch: {} }],
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          });
+        } catch (groundingErr: any) {
+          const gStatus = groundingErr?.status;
+          const gMsg = String(groundingErr?.message || groundingErr || "");
+          if (gStatus === 429 || gMsg.includes("429") || gMsg.includes("RESOURCE_EXHAUSTED")) {
+            googleSearchQuotaBlockedUntil = Date.now() + 30 * 60 * 1000;
+          }
+          // Fall through cleanly to gemini-4-hydrogen grounded on our live official education APIs
+          responseStream = undefined;
         }
+      }
 
-        // Automatic lightweight free-tier fallback if primary model is momentarily busy
-        responseStream = await ai.models.generateContentStream({
-          model: "gemini-3.5-flash-lite",
-          contents: geminiContents,
-          config: {
-            systemInstruction: systemPrompt,
-          },
-        });
+      if (!responseStream) {
+        try {
+          responseStream = await ai.models.generateContentStream({
+            model: "gemini-4-hydrogen",
+            contents: geminiContents,
+            config: {
+              systemInstruction: systemPrompt,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          });
+        } catch (primaryErr: any) {
+          const primaryStatus = primaryErr?.status;
+          const primaryMsg = String(primaryErr?.message || primaryErr || "");
+          const isTransientQuotaOrDemand =
+            primaryStatus === 429 ||
+            primaryStatus === 503 ||
+            primaryMsg.includes("429") ||
+            primaryMsg.includes("503") ||
+            primaryMsg.includes("RESOURCE_EXHAUSTED") ||
+            primaryMsg.includes("UNAVAILABLE");
+
+          if (!isTransientQuotaOrDemand) {
+            throw primaryErr;
+          }
+
+          responseStream = await ai.models.generateContentStream({
+            model: "gemini-3.5-flash-lite",
+            contents: geminiContents,
+            config: {
+              systemInstruction: systemPrompt,
+            },
+          });
+        }
       }
 
       startSseStream(res);
+
+      let emittedGoogleChunks = false;
 
       for await (const chunk of responseStream) {
         const c = chunk as any;
@@ -877,13 +1009,20 @@ Provide clear, actionable, and practical advice. If they ask about prompts, prov
           res.write(`data: ${JSON.stringify({ text: textChunk })}\n\n`);
         }
         if (c.candidates?.[0]?.groundingMetadata?.groundingChunks) {
-          latestChunks = c.candidates[0].groundingMetadata.groundingChunks;
+          const googleGroundingChunks = c.candidates[0].groundingMetadata.groundingChunks;
+          latestChunks = [...googleGroundingChunks, ...officialChunks];
+          emittedGoogleChunks = true;
           res.write(
             `data: ${JSON.stringify({
               chunks: latestChunks,
             })}\n\n`
           );
         }
+      }
+
+      if (!emittedGoogleChunks && officialChunks.length > 0) {
+        latestChunks = officialChunks;
+        res.write(`data: ${JSON.stringify({ chunks: officialChunks })}\n\n`);
       }
     }
 
@@ -1093,6 +1232,18 @@ function resolveRouteSeo(pathname: string, baseUrl: string): ServerRouteSeo {
       keywords:
         "learn AI Nepal, AI courses Kathmandu, bilingual AI bootcamp, prompt engineering course Nepal, eSewa Khalti AI courses",
       canonicalPath: "/learn-ai",
+      type: "website",
+    };
+  }
+
+  if (cleanPath === "/education-search") {
+    return {
+      title: "Google & Official Education Search Engine | Himexa",
+      description:
+        "Search any topic through official educational and academic data sources — U.S. Dept. of Education (ERIC), Cornell arXiv, Crossref peer-reviewed DOI journals, DOAJ, Open Library textbooks, Wikimedia, Google Official (.edu/.gov), and Google Scholar with live AI study summaries.",
+      keywords:
+        "official education search, Google education search, Google Scholar, ERIC U.S. Department of Education, arXiv research, peer-reviewed academic search, Himexa",
+      canonicalPath: "/education-search",
       type: "website",
     };
   }

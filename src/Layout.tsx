@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { BrainCircuit, BookOpen, Layers, Menu, X, Wrench, GraduationCap, FileText, MessageSquare, ShoppingCart, Newspaper, Users, User, ArrowRight } from "lucide-react";
+import { BrainCircuit, BookOpen, Layers, Menu, X, Wrench, GraduationCap, FileText, MessageSquare, ShoppingCart, Newspaper, Users, User, ArrowRight, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./lib/AuthContext";
@@ -13,10 +13,11 @@ export function Layout() {
   const navItems = [
     { name: "Home", path: "/", icon: BrainCircuit },
     ...(user ? [{ name: "Dashboard", path: "/dashboard", icon: User }] : []),
+    { name: "Edu Search", path: "/education-search", icon: Search },
+    { name: "Tools", path: "/ai-tools", icon: Wrench },
+    { name: "Learn", path: "/learn-ai", icon: GraduationCap },
     { name: "Industries", path: "/ai-industries", icon: Layers },
     { name: "Prompts", path: "/ai-prompts", icon: BookOpen },
-    { name: "Learn", path: "/learn-ai", icon: GraduationCap },
-    { name: "Tools", path: "/ai-tools", icon: Wrench },
     { name: "Market", path: "/ai-marketplace", icon: ShoppingCart },
     { name: "AI News", path: "/ai-news", icon: Newspaper },
     { name: "Community", path: "/ai-community", icon: Users },

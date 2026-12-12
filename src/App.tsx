@@ -20,6 +20,7 @@ import { LearnAI } from "./pages/LearnAI";
 import { SpacedRepetition } from "./pages/SpacedRepetition";
 import { PRD } from "./pages/PRD";
 import { Chat } from "./pages/Chat";
+import { EducationSearch } from "./pages/EducationSearch";
 import { UserDashboard } from "./pages/UserDashboard";
 import { Login } from "./pages/Login";
 
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="ai-flashcards" element={<SpacedRepetition />} />
               <Route path="product-blueprint" element={<PRD />} />
               <Route path="ai-copilot" element={<Chat />} />
+              <Route path="education-search" element={<EducationSearch />} />
 
               {/* Backwards-compatible client redirects from legacy routes */}
               <Route path="industries" element={<Navigate to="/ai-industries" replace />} />
@@ -72,6 +74,7 @@ export default function App() {
               <Route path="prd" element={<Navigate to="/product-blueprint" replace />} />
               <Route path="about" element={<Navigate to="/product-blueprint" replace />} />
               <Route path="chat" element={<Navigate to="/ai-copilot" replace />} />
+              <Route path="search" element={<Navigate to="/education-search" replace />} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
