@@ -57,6 +57,7 @@ export function Chat() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const userScrolledUp = useRef(false);
+  const streamAbortRef = useRef<AbortController | null>(null);
 
   const scrollToBottom = () => {
     if (!userScrolledUp.current) {
@@ -67,6 +68,19 @@ export function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  useEffect(() => {
+    const queryMessage = (searchParams.get('message') || '').trim().slice(0, 500);
+    if (queryMessage) {
+      setInput(queryMessage);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+    };
+  }, []);
 
   const copyToClipboard = async (text: string, index: number) => {
     try {
@@ -79,12 +93,18 @@ export function Chat() {
   };
 
   const clearChat = () => {
+    streamAbortRef.current?.abort();
+    setIsLoading(false);
     setMessages([{ role: 'assistant', content: 'Chat cleared. How can I assist you?' }]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
+
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
 
     const textToSend = input;
     setMessages(prev => [...prev, { role: 'user', content: textToSend }, { role: 'assistant', content: '' }]);
@@ -104,6 +124,7 @@ export function Chat() {
       const response = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ 
           messages: messagesToSend, 
           message: textToSend,
@@ -168,6 +189,7 @@ export function Chat() {
         }
       }
     } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error('Chat error:', error);
       setMessages(prev => {
         const newMessages = [...prev];
@@ -179,8 +201,10 @@ export function Chat() {
         return newMessages;
       });
     } finally {
-      setIsLoading(false);
-      userScrolledUp.current = false;
+      if (streamAbortRef.current === controller) {
+        setIsLoading(false);
+        userScrolledUp.current = false;
+      }
     }
   };
 
@@ -199,7 +223,7 @@ export function Chat() {
     {
       "@type": "WebApplication",
       name: "Himexa AI Copilot",
-      url: `${origin}/chat`,
+      url: `${origin}/ai-copilot`,
       applicationCategory: "ProductivityApplication",
       operatingSystem: "Any",
       description: "Real-time streaming AI copilot powered by Google Gemini and OpenAI for learners, freelancers, and SMEs in Nepal.",

@@ -192,7 +192,7 @@ export function Marketplace() {
             price: product.price.replace(/[^0-9.]/g, ""),
             priceCurrency: "USD",
             availability: "https://schema.org/InStock",
-            url: `${origin}/marketplace`,
+            url: `${origin}/ai-marketplace`,
           },
         },
       })),

@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from "react-router-dom";
-import { BrainCircuit, BookOpen, Layers, Menu, X, Wrench, GraduationCap, FileText, MessageSquare, ShoppingCart, Newspaper, Users, User, ArrowRight, Search } from "lucide-react";
+import { BrainCircuit, BookOpen, Layers, Menu, X, Wrench, GraduationCap, MessageSquare, ShoppingCart, Newspaper, Users, User, ArrowRight, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "./lib/AuthContext";
@@ -35,7 +35,7 @@ export function Layout() {
             <span className="text-xl">Himexa</span>
           </Link>
           
-          <nav className="hidden lg:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-6">
             {navItems.map((item) => {
                if (item.path === "/") return null;
                const isActive = location.pathname === item.path || location.pathname.startsWith(item.path + "/");
@@ -44,11 +44,11 @@ export function Layout() {
                   key={item.path} 
                   to={item.path}
                   className={cn(
-                    "text-sm font-medium transition-colors hover:text-foreground/80 flex items-center gap-1.5",
+                    "text-sm font-medium transition-colors hover:text-foreground/80 flex items-center gap-1.5 whitespace-nowrap",
                     isActive ? "text-foreground" : "text-foreground/60"
                   )}
                 >
-                  <item.icon className="w-4 h-4 opacity-70" />
+                  <item.icon className="w-4 h-4 opacity-70 shrink-0" />
                   {item.name}
                 </Link>
                )
@@ -56,8 +56,6 @@ export function Layout() {
           </nav>
           
           <div className="hidden lg:flex items-center gap-4">
-            <Link to="/product-blueprint" className="text-xs font-semibold text-muted-foreground hover:text-foreground mr-2">PRD</Link>
-            
             {user ? (
               <>
                 <Link to="/dashboard">
@@ -118,16 +116,6 @@ export function Layout() {
            </Link>
             );
           })}
-          <Link
-            to="/product-blueprint"
-            onClick={() => setIsMobileMenuOpen(false)}
-            className={`flex items-center gap-3 p-3 rounded-xl font-medium transition-colors ${
-              location.pathname === "/product-blueprint" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            <FileText className="w-5 h-5" />
-            PRD &amp; Specs
-          </Link>
           {!user && (
             <div className="pt-4 mt-2 border-t">
               <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>

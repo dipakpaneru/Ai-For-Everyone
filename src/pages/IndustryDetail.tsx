@@ -55,7 +55,7 @@ export function IndustryDetail() {
             description: industry.seoDescription,
             author: { "@id": `${origin}/#organization` },
             publisher: { "@id": `${origin}/#organization` },
-            mainEntityOfPage: `${origin}/industries/${industry.id}`,
+            mainEntityOfPage: `${origin}/ai-industries/${industry.id}`,
           },
           ...(industry.faqs.length > 0
             ? [

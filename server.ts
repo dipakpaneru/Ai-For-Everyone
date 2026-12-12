@@ -444,6 +444,7 @@ app.get("/llms.txt", (req, res) => {
 
 ## Core Platform Sections
 - [Home](${baseUrl}/): Ecosystem overview, traction metrics, AI Copilot, and Nepal AI FAQs
+- [Google & Official Education Search](${baseUrl}/education-search): Search any topic across official academic sources (U.S. Dept. of Education ERIC .gov, Cornell arXiv, Crossref DOI, DOAJ, Open Library textbooks, Wikimedia) plus Google Official (.edu/.gov) & Google Scholar filters with AI study overviews
 - [Global AI Tools Directory](${baseUrl}/ai-tools): Searchable directory of ${EDUCATION_TOOLS.length}+ AI tools from ${countriesCount}+ countries filterable by world region, country, category, and age group
 - [Official Auto-Updated AI News](${baseUrl}/ai-news): Live RSS-synced official AI lab updates, journalism tools, tutorials, policy briefs, and Nepali SME case studies (RSS Feed: ${baseUrl}/rss.xml)
 - [Industry Playbooks](${baseUrl}/ai-industries): ${INDUSTRIES.length} sector-specific AI guides with use cases and tailored prompts

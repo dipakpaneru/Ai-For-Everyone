@@ -30,7 +30,7 @@ export function Industries() {
           {
             "@type": "CollectionPage",
             name: "Himexa AI Industry Playbooks",
-            url: `${origin}/industries`,
+            url: `${origin}/ai-industries`,
             mainEntity: {
               "@type": "ItemList",
               numberOfItems: INDUSTRIES.length,
@@ -38,7 +38,7 @@ export function Industries() {
                 "@type": "ListItem",
                 position: idx + 1,
                 name: ind.name,
-                url: `${origin}/industries/${ind.id}`,
+                url: `${origin}/ai-industries/${ind.id}`,
                 description: ind.description,
               })),
             },

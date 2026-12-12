@@ -257,7 +257,7 @@ export function EducationTools() {
             "@type": "CollectionPage",
             name: "Himexa Worldwide AI Tools Directory",
             description: `Curated directory of ${allTools.length}+ AI tools and sovereign models from ${allCountriesSorted.length}+ countries across ${dynamicCategories.length} categories.`,
-            url: `${origin}/tools`,
+            url: `${origin}/ai-tools`,
             mainEntity: {
               "@type": "ItemList",
               numberOfItems: allTools.length,

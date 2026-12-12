@@ -38,7 +38,7 @@ export function PromptLibrary() {
       "@type": "CollectionPage",
       name: "Himexa AI Prompt Library",
       description: `Curated collection of ${PROMPTS.length} production-ready AI prompts spanning ${INDUSTRIES.length} industries.`,
-      url: `${origin}/prompts`,
+      url: `${origin}/ai-prompts`,
       mainEntity: {
         "@type": "ItemList",
         numberOfItems: PROMPTS.length,

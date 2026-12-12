@@ -34,7 +34,7 @@ export function Community() {
       "@type": "WebPage",
       name: "Himexa AI Community",
       description: "Connect with AI learners, developers, and creators across Nepal and South Asia via Discord, Facebook, and weekly prompt engineering challenges.",
-      url: `${origin}/community`,
+      url: `${origin}/ai-community`,
       publisher: { "@id": `${origin}/#organization` },
     },
   ];

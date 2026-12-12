@@ -143,7 +143,7 @@ export function LearnAI() {
     {
       "@type": "DefinedTermSet",
       name: "Himexa Artificial Intelligence Glossary",
-      url: `${origin}/learn`,
+      url: `${origin}/learn-ai`,
       hasDefinedTerm: GLOSSARY.map((item) => ({
         "@type": "DefinedTerm",
         name: item.term,

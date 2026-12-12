@@ -123,7 +123,7 @@ export function SpacedRepetition() {
       "@type": "LearningResource",
       name: "Himexa Prompt Mastery Spaced Repetition Flashcards",
       description: "Interactive spaced repetition flashcard decks covering prompt engineering fundamentals, chain-of-thought reasoning, and SME AI automation.",
-      url: `${origin}/srs`,
+      url: `${origin}/ai-flashcards`,
       learningResourceType: "Flashcards",
       educationalLevel: "Beginner to Advanced",
       provider: { "@id": `${origin}/#organization` },

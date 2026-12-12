@@ -112,32 +112,47 @@ export function EducationSearch() {
   const [aiError, setAiError] = useState<string | null>(null);
 
   const aiAbortRef = useRef<AbortController | null>(null);
+  const searchAbortRef = useRef<AbortController | null>(null);
+  const lastLoadedQueryRef = useRef<string>("");
 
   const fetchOfficialResults = useCallback(
     async (query: string, source: SourceFilterId) => {
       const trimmed = query.trim();
+      searchAbortRef.current?.abort();
+
       if (!trimmed) {
         setSearchData(null);
         setSearchError(null);
+        setIsSearching(false);
         return;
       }
+
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
 
       setIsSearching(true);
       setSearchError(null);
       try {
         const res = await fetch(
-          `/api/education-search?q=${encodeURIComponent(trimmed)}&source=${encodeURIComponent(source)}`
+          `/api/education-search?q=${encodeURIComponent(trimmed)}&source=${encodeURIComponent(source)}`,
+          { signal: controller.signal }
         );
         if (!res.ok) {
           const errBody = await res.json().catch(() => ({}));
           throw new Error(errBody.error || "Failed to load official educational results.");
         }
         const data = (await res.json()) as OfficialSearchPayload;
-        setSearchData(data);
+        if (searchAbortRef.current === controller) {
+          setSearchData(data);
+        }
       } catch (err: any) {
-        setSearchError(err?.message || "Unable to search official sources right now.");
+        if (err?.name !== "AbortError" && searchAbortRef.current === controller) {
+          setSearchError(err?.message || "Unable to search official sources right now.");
+        }
       } finally {
-        setIsSearching(false);
+        if (searchAbortRef.current === controller) {
+          setIsSearching(false);
+        }
       }
     },
     []
@@ -145,13 +160,15 @@ export function EducationSearch() {
 
   const fetchAiOverview = useCallback(async (query: string) => {
     const trimmed = query.trim();
+    aiAbortRef.current?.abort();
+
     if (!trimmed) {
       setAiOverview("");
       setAiError(null);
+      setIsAiLoading(false);
       return;
     }
 
-    aiAbortRef.current?.abort();
     const controller = new AbortController();
     aiAbortRef.current = controller;
 
@@ -231,26 +248,34 @@ export function EducationSearch() {
     (query: string, source: SourceFilterId = "all") => {
       const cleaned = query.trim().slice(0, 180);
       if (!cleaned) return;
+      lastLoadedQueryRef.current = cleaned;
       setInputValue(cleaned);
       setActiveQuery(cleaned);
       setSourceFilter(source);
-      setSearchParams({ q: cleaned }, { replace: true });
+      setSearchParams({ q: cleaned });
       fetchOfficialResults(cleaned, source);
       fetchAiOverview(cleaned);
     },
     [fetchOfficialResults, fetchAiOverview, setSearchParams]
   );
 
-  // Run initial search if URL already has ?q=...
+  // Sync with URL ?q= parameter on initial load and browser Back/Forward navigation
   useEffect(() => {
-    if (initialQuery) {
-      fetchOfficialResults(initialQuery, "all");
-      fetchAiOverview(initialQuery);
-    }
+    const urlQuery = (searchParams.get("q") || "").trim().slice(0, 180);
+    if (urlQuery === lastLoadedQueryRef.current) return;
+    lastLoadedQueryRef.current = urlQuery;
+    setInputValue(urlQuery);
+    setActiveQuery(urlQuery);
+    setSourceFilter("all");
+    fetchOfficialResults(urlQuery, "all");
+    fetchAiOverview(urlQuery);
+  }, [searchParams, fetchOfficialResults, fetchAiOverview]);
+
+  useEffect(() => {
     return () => {
+      searchAbortRef.current?.abort();
       aiAbortRef.current?.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSourceChange = (nextSource: SourceFilterId) => {
