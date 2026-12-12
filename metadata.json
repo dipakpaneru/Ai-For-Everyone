@@ -1,0 +1,8 @@
+{
+  "name": "Himexa",
+  "description": "Nepal's AI Ecosystem Platform with tools, marketplace, learning, and AI chat assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

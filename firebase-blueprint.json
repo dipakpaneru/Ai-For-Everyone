@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "Purchase": {
+      "title": "Purchase",
+      "description": "A digital asset purchased by a user in the Himexa Marketplace.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Numeric catalog ID of the purchased marketplace product."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the purchasing user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the purchased digital asset."
+        },
+        "price": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Display price string at the time of purchase."
+        },
+        "purchasedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recording when the purchase was created."
+        }
+      },
+      "required": ["id", "userId", "name", "price", "purchasedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": {
+        "$ref": "#/entities/Purchase"
+      },
+      "description": "User-scoped subcollection storing purchased marketplace digital assets."
+    }
+  }
+}

@@ -1,0 +1,312 @@
+import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Send, Bot, User, Loader2, Copy, CheckCircle2, Trash2, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import Markdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { SEO, buildBreadcrumbSchema, getSiteOrigin } from '../components/SEO';
+
+interface Message {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
+export function Chat() {
+  const [searchParams] = useSearchParams();
+  const [messages, setMessages] = useState<Message[]>([
+    { role: 'assistant', content: 'Hello! I am your Himexa AI Copilot powered by Google Gemini with live web search. How can I help you today?' }
+  ]);
+  const [input, setInput] = useState(() => (searchParams.get('message') || '').trim().slice(0, 500));
+  const [isLoading, setIsLoading] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const userScrolledUp = useRef(false);
+
+  const scrollToBottom = () => {
+    if (!userScrolledUp.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const copyToClipboard = async (text: string, index: number) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(index);
+      setTimeout(() => setCopiedIndex(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy text: ', err);
+    }
+  };
+
+  const clearChat = () => {
+    setMessages([{ role: 'assistant', content: 'Chat cleared. How can I assist you?' }]);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+
+    const textToSend = input;
+    setMessages(prev => [...prev, { role: 'user', content: textToSend }, { role: 'assistant', content: '' }]);
+    setInput('');
+    setIsLoading(true);
+
+    const standardMessages = messages
+      .filter((m, i) => i > 0 && m.content) // Skip the first greeting message
+      .map(m => ({
+        role: m.role,
+        content: m.content
+      }));
+      
+    const messagesToSend = [...standardMessages, { role: 'user', content: textToSend }];
+
+    try {
+      const response = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          messages: messagesToSend, 
+          message: textToSend,
+          provider: 'gemini',
+        }),
+      });
+      
+      if (!response.ok) {
+        let errorMsg = `Error: ${response.status} ${response.statusText}`;
+        try {
+          const errorData = await response.json();
+          if (errorData.error) errorMsg = errorData.error;
+        } catch(e) {}
+        throw new Error(errorMsg);
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error('Streaming is not supported by this browser.');
+      }
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        
+        buffer += decoder.decode(value, { stream: true });
+        
+        let boundary = buffer.indexOf('\n\n');
+        while (boundary !== -1) {
+          const chunkStr = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          
+          if (chunkStr.startsWith('data: ')) {
+            const dataStr = chunkStr.slice(6).trim();
+            if (dataStr && dataStr !== '[DONE]') {
+              let data: any = null;
+              try {
+                data = JSON.parse(dataStr);
+              } catch (e) {
+                console.error('Error parsing JSON from stream:', e);
+              }
+              if (data?.error) {
+                throw new Error(data.error);
+              }
+              if (data?.text) {
+                setMessages(prev => {
+                  const newMessages = [...prev];
+                  const lastIndex = newMessages.length - 1;
+                  newMessages[lastIndex] = {
+                    ...newMessages[lastIndex],
+                    content: newMessages[lastIndex].content + data.text
+                  };
+                  return newMessages;
+                });
+              }
+            }
+          }
+          boundary = buffer.indexOf('\n\n');
+        }
+      }
+    } catch (error: any) {
+      console.error('Chat error:', error);
+      setMessages(prev => {
+        const newMessages = [...prev];
+        const lastIndex = newMessages.length - 1;
+        newMessages[lastIndex] = {
+          ...newMessages[lastIndex],
+          content: 'Error: ' + error.message
+        };
+        return newMessages;
+      });
+    } finally {
+      setIsLoading(false);
+      userScrolledUp.current = false;
+    }
+  };
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLDivElement;
+    const isAtBottom = target.scrollHeight - target.scrollTop <= target.clientHeight + 50;
+    userScrolledUp.current = !isAtBottom;
+  };
+
+  const origin = getSiteOrigin();
+  const chatJsonLd = [
+    buildBreadcrumbSchema(origin, [
+      { name: "Home", path: "/" },
+      { name: "AI Copilot", path: "/ai-copilot" },
+    ]),
+    {
+      "@type": "WebApplication",
+      name: "Himexa AI Copilot",
+      url: `${origin}/chat`,
+      applicationCategory: "ProductivityApplication",
+      operatingSystem: "Any",
+      description: "Real-time streaming AI copilot powered by Google Gemini and OpenAI for learners, freelancers, and SMEs in Nepal.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "NPR" },
+    },
+  ];
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-14rem)] min-h-[500px] w-full max-w-4xl mx-auto items-center">
+      <SEO
+        title="Himexa AI Copilot — Live Gemini & ChatGPT Chat"
+        description="Chat in real time with Himexa AI Copilot powered by Google Gemini and OpenAI. Stream answers, draft bilingual workflows, and solve business tasks."
+        keywords={[
+          "Himexa AI Copilot",
+          "Gemini chat Nepal",
+          "Free AI chat assistant",
+          "Nepali English AI assistant",
+        ]}
+        jsonLd={chatJsonLd}
+      />
+      <Card className="flex flex-col w-full h-full shadow-xl border-primary/10 overflow-hidden bg-background">
+        
+        {/* Header Options */}
+        <div className="bg-primary/5 p-4 border-b flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Bot className="w-5 h-5 text-primary" />
+            <h1 className="font-semibold text-primary text-base">Himexa AI Copilot</h1>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="bg-background text-xs font-medium flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-primary" /> Gemini Live Search
+            </Badge>
+            <Button variant="ghost" size="icon" onClick={clearChat} title="Clear Chat" aria-label="Clear chat history">
+              <Trash2 className="w-4 h-4 text-muted-foreground" />
+            </Button>
+          </div>
+        </div>
+        
+        {/* Chat Area */}
+        <div className="flex-1 p-4 overflow-y-auto" onScroll={handleScroll}>
+          <div className="flex flex-col gap-6 p-2">
+            {messages.map((message, i) => (
+              <div
+                key={i}
+                className={`flex gap-3 max-w-[85%] ${
+                  message.role === 'user' ? 'self-end flex-row-reverse' : 'self-start'
+                }`}
+              >
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                    message.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {message.role === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
+                </div>
+                
+                <div
+                  className={`relative group rounded-2xl px-4 py-3 ${
+                    message.role === 'user'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted/50 border border-border/50 text-foreground'
+                  }`}
+                >
+                  {message.role === 'assistant' && !message.content && isLoading && (
+                    <div className="flex gap-1.5 items-center h-5">
+                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <div className="w-2 h-2 rounded-full bg-muted-foreground/40 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                  )}
+                  
+                  {message.role === 'assistant' && message.content && (
+                    <div className="markdown-body text-sm prose dark:prose-invert max-w-none">
+                      <Markdown remarkPlugins={[remarkGfm]}>
+                        {message.content}
+                      </Markdown>
+                    </div>
+                  )}
+                  
+                  {message.role === 'user' && (
+                    <div className="whitespace-pre-wrap text-sm">{message.content}</div>
+                  )}
+
+                  {message.role === 'assistant' && message.content && (
+                    <div className="absolute -bottom-8 right-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 bg-background/80 hover:bg-background border shadow-sm backdrop-blur-sm"
+                        onClick={() => copyToClipboard(message.content, i)}
+                      >
+                        {copiedIndex === i ? (
+                          <CheckCircle2 className="w-3 h-3 text-green-500" />
+                        ) : (
+                          <Copy className="w-3 h-3 text-muted-foreground" />
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+        </div>
+
+        {/* Input Area */}
+        <div className="p-4 bg-background border-t">
+          <form onSubmit={handleSubmit} className="flex gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Start your conversation here..."
+              className="flex-1 focus-visible:ring-1 bg-muted/20"
+              disabled={isLoading}
+            />
+            <Button 
+              type="submit" 
+              disabled={isLoading || !input.trim()}
+              className="px-6 shadow-sm"
+              size="default"
+            >
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <Send className="w-4 h-4 mr-2" />
+                  Send
+                </>
+              )}
+            </Button>
+          </form>
+          <div className="text-center mt-2">
+            <span className="text-[10px] text-muted-foreground/60">Real-time streaming • Data may be inaccurate</span>
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}

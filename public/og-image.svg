@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090b" />
+      <stop offset="55%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#1e1b4b" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f97316" />
+      <stop offset="100%" stop-color="#6366f1" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="1040" cy="120" r="260" fill="#6366f1" fill-opacity="0.16" />
+  <circle cx="140" cy="540" r="240" fill="#f97316" fill-opacity="0.14" />
+  <rect x="76" y="72" width="196" height="44" rx="22" fill="#27272a" stroke="#3f3f46" />
+  <text x="174" y="100" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="600" text-anchor="middle">NEPAL &amp; SOUTH ASIA</text>
+  <text x="76" y="230" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="82" font-weight="800" letter-spacing="-2">Himexa</text>
+  <rect x="76" y="254" width="180" height="8" rx="4" fill="url(#accent)" />
+  <text x="76" y="334" fill="#e4e4e7" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="600">Nepal's Complete AI Ecosystem Platform</text>
+  <text x="76" y="394" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="24">960+ Curated AI Tools  •  10 Industry Playbooks  •  Bilingual Courses  •  Gemini AI Copilot</text>
+  <rect x="76" y="470" width="240" height="80" rx="16" fill="#18181b" stroke="#27272a" />
+  <text x="104" y="508" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">400K+</text>
+  <text x="104" y="534" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="14">COMMUNITY REACH</text>
+  <rect x="336" y="470" width="240" height="80" rx="16" fill="#18181b" stroke="#27272a" />
+  <text x="364" y="508" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">960+</text>
+  <text x="364" y="534" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="14">CURATED AI TOOLS</text>
+  <rect x="596" y="470" width="260" height="80" rx="16" fill="#18181b" stroke="#27272a" />
+  <text x="624" y="508" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">eSewa / Khalti</text>
+  <text x="624" y="534" fill="#a1a1aa" font-family="system-ui, -apple-system, sans-serif" font-size="14">LOCAL NEPAL ACCESS</text>
+</svg>
